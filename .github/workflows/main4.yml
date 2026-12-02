@@ -1,4 +1,4 @@
-name: Quant Multi-Asset Signal Bot
+name: main
 
 on:
   schedule:
