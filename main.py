@@ -209,10 +209,10 @@ MODE_CONFIGS: Dict[str, ModeConfig] = {
         ltf_interval="15m",
         ltf_period="14d",
         atr_period=14,
-        sl_atr_mult=1.35,
-        tp1_r=1.20,
-        tp2_r=2.00,
-        tp3_r=2.80,
+        sl_atr_mult=1.65,
+        tp1_r=1.15,
+        tp2_r=1.90,
+        tp3_r=2.75,
         min_score=68,
         min_efficiency_ratio=0.25,
         min_adx=16.0,
@@ -226,10 +226,10 @@ MODE_CONFIGS: Dict[str, ModeConfig] = {
         ltf_interval="4h",
         ltf_period="90d",
         atr_period=14,
-        sl_atr_mult=1.85,
-        tp1_r=1.50,
-        tp2_r=2.60,
-        tp3_r=4.00,
+        sl_atr_mult=1.90,
+        tp1_r=1.40,
+        tp2_r=2.40,
+        tp3_r=3.60,
         min_score=70,
         min_efficiency_ratio=0.28,
         min_adx=18.0,
@@ -634,9 +634,12 @@ def _sanitize_ohlcv(
 
     bar_range = (df["High"] - df["Low"]).replace(0, np.nan)
     med_range = bar_range.rolling(25, min_periods=5).median().bfill().ffill()
-    spike_mask = bar_range > (med_range * 10.0)
+    body_ratio = (df["Close"] - df["Open"]).abs() / (bar_range + 1e-8)
+    intraday_bad_tick = (df["High"] / df["Low"] > 1.35) if interval in ("15m", "1h", "4h") else pd.Series(False, index=df.index)
+    # Only drop corrupt feed spikes (massive >25x range snapping back with <8% body, or impossible >35% intraday wick)
+    spike_mask = ((bar_range > (med_range * 25.0)) & (body_ratio < 0.08)) | intraday_bad_tick
     if spike_mask.any():
-        logger.warning(f"[{spec.symbol} {interval}] Removing {int(spike_mask.sum())} spike outlier bars.")
+        logger.warning(f"[{spec.symbol} {interval}] Removing {int(spike_mask.sum())} corrupt tick outlier bars.")
         df = df[~spike_mask]
 
     if len(df) < min_bars:
@@ -828,39 +831,34 @@ def compute_indicators(df: pd.DataFrame, ema_fast: int = 21, ema_slow: int = 55,
     return out
 
 
-def detect_htf_bias(htf_df: pd.DataFrame) -> Tuple[str, float]:
+def _compute_htf_bias_series(htf_df: pd.DataFrame) -> Tuple[pd.Series, pd.DataFrame]:
     ind = compute_indicators(htf_df, ema_fast=21, ema_slow=55, atr_period=14)
-    last = ind.iloc[-1]
-    prev = ind.iloc[-2]
+    ema_fast_prev = ind["ema_fast"].shift(1).bfill()
 
-    bull_points = 0.0
-    bear_points = 0.0
+    bull_pts = (
+        np.where(ind["ema_fast"] > ind["ema_slow"], 1.5, 0.0)
+        + np.where(ind["Close"] > ind["ema_fast"], 1.0, 0.0)
+        + np.where(ind["Close"] > ind["ema_macro"], 0.5, 0.0)
+        + np.where(ind["ema_fast"] > ema_fast_prev, 0.5, 0.0)
+    )
+    bear_pts = (
+        np.where(ind["ema_fast"] < ind["ema_slow"], 1.5, 0.0)
+        + np.where(ind["Close"] < ind["ema_fast"], 1.0, 0.0)
+        + np.where(ind["Close"] <= ind["ema_macro"], 0.5, 0.0)
+        + np.where(ind["ema_fast"] < ema_fast_prev, 0.5, 0.0)
+    )
 
-    if last["ema_fast"] > last["ema_slow"]:
-        bull_points += 1.5
-    elif last["ema_fast"] < last["ema_slow"]:
-        bear_points += 1.5
+    bias_vals = np.where(
+        (bull_pts >= 2.0) & (bull_pts >= bear_pts + 0.5),
+        "BULLISH",
+        np.where((bear_pts >= 2.0) & (bear_pts >= bull_pts + 0.5), "BEARISH", "NEUTRAL"),
+    )
+    return pd.Series(bias_vals, index=ind.index), ind
 
-    if last["Close"] > last["ema_fast"]:
-        bull_points += 1.0
-    elif last["Close"] < last["ema_fast"]:
-        bear_points += 1.0
 
-    if last["Close"] > last["ema_macro"]:
-        bull_points += 0.5
-    else:
-        bear_points += 0.5
-
-    if last["ema_fast"] > prev["ema_fast"]:
-        bull_points += 0.5
-    elif last["ema_fast"] < prev["ema_fast"]:
-        bear_points += 0.5
-
-    if bull_points >= 2.0 and bull_points > bear_points + 0.5:
-        return "BULLISH", float(last["er"])
-    if bear_points >= 2.0 and bear_points > bull_points + 0.5:
-        return "BEARISH", float(last["er"])
-    return "NEUTRAL", float(last["er"])
+def detect_htf_bias(htf_df: pd.DataFrame) -> Tuple[str, float]:
+    bias_series, ind = _compute_htf_bias_series(htf_df)
+    return str(bias_series.iloc[-1]), float(ind.iloc[-1]["er"])
 
 
 def check_session_and_regime(
@@ -930,25 +928,39 @@ def score_bar_confluence(
     elif row["Close"] < row["ema_fast"] < row["ema_slow"] and row["ema_fast"] < prev["ema_fast"]:
         bear_score += 25
 
-    if row["Close"] > row["prev_swing_high"] or (
-        prev["Low"] <= prev["ema_fast"] and row["Close"] > prev["High"]
-    ):
-        bull_score += 20
-    if row["Close"] < row["prev_swing_low"] or (
-        prev["High"] >= prev["ema_fast"] and row["Close"] < prev["Low"]
-    ):
-        bear_score += 20
-
     z_val = float(row["z_score"])
     rsi_val = float(row["rsi"])
-    if 0.10 <= z_val <= z_cap and 50.0 <= rsi_val <= 75.0:
+    rel_vol = float(row["rel_vol"])
+    has_real_vol = float(row["Volume"]) > 1.0
+
+    # Pullback bounce gets full 20 pts; breakout only gets full 20 pts with volume confirmation & non-exhausted Z
+    bull_pullback = prev["Low"] <= (prev["ema_fast"] * 1.0015) and row["Close"] > prev["High"]
+    bull_breakout = row["Close"] > row["prev_swing_high"]
+    if bull_pullback:
+        bull_score += 20
+    elif bull_breakout:
+        vol_ok = (not has_real_vol) or (rel_vol >= 1.0)
+        bull_score += 20 if (vol_ok and z_val <= 1.25) else 10
+
+    bear_pullback = prev["High"] >= (prev["ema_fast"] * 0.9985) and row["Close"] < prev["Low"]
+    bear_breakout = row["Close"] < row["prev_swing_low"]
+    if bear_pullback:
+        bear_score += 20
+    elif bear_breakout:
+        vol_ok = (not has_real_vol) or (rel_vol >= 1.0)
+        bear_score += 20 if (vol_ok and z_val >= -1.25) else 10
+
+    if -0.35 <= z_val <= z_cap and 50.0 <= rsi_val <= 72.0:
         bull_score += 15
-    elif -z_cap <= z_val <= -0.10 and 25.0 <= rsi_val <= 50.0:
+    elif -z_cap <= z_val <= 0.35 and 28.0 <= rsi_val <= 50.0:
         bear_score += 15
 
-    if row["Close"] > row["Open"] and row["body_ratio"] >= 0.42 and row["upper_wick_ratio"] <= 0.35:
+    bull_candle_ok = row["Close"] > row["Open"] and row["upper_wick_ratio"] <= 0.38
+    bear_candle_ok = row["Close"] < row["Open"] and row["lower_wick_ratio"] <= 0.38
+
+    if bull_candle_ok and row["body_ratio"] >= 0.42:
         bull_score += 10
-    elif row["Close"] < row["Open"] and row["body_ratio"] >= 0.42 and row["lower_wick_ratio"] <= 0.35:
+    elif bear_candle_ok and row["body_ratio"] >= 0.42:
         bear_score += 10
 
     penalty = 0
@@ -956,10 +968,13 @@ def score_bar_confluence(
         penalty += 5
     if float(row["adx"]) < min_adx:
         penalty += 5
-    if float(row["rel_vol"]) < 0.75 and float(row["Volume"]) > 1.0:
+    if rel_vol < 0.75 and has_real_vol:
         penalty += 5
 
-    return max(0, bull_score - penalty), max(0, bear_score - penalty)
+    # Hard directional candle & rejection wick gate: never BUY a bearish/shooting-star bar or SELL a bullish/hammer bar
+    final_bull = max(0, bull_score - penalty) if bull_candle_ok else 0
+    final_bear = max(0, bear_score - penalty) if bear_candle_ok else 0
+    return final_bull, final_bear
 
 
 def calculate_position_lot(
@@ -987,10 +1002,7 @@ def calculate_position_lot(
 
 
 def _align_htf_bias(ltf_df: pd.DataFrame, htf_df: pd.DataFrame, htf_interval: str) -> pd.Series:
-    htf_ind = compute_indicators(htf_df, ema_fast=21, ema_slow=55, atr_period=14)
-    htf_trend = pd.Series("NEUTRAL", index=htf_ind.index)
-    htf_trend[htf_ind["ema_fast"] > htf_ind["ema_slow"]] = "BULLISH"
-    htf_trend[htf_ind["ema_fast"] < htf_ind["ema_slow"]] = "BEARISH"
+    htf_trend, _ = _compute_htf_bias_series(htf_df)
 
     # Shift to candle CLOSE timestamp so LTF bars only read already-closed HTF candles
     htf_delta = pd.Timedelta(minutes=INTERVAL_MINUTES.get(htf_interval, 60))
@@ -1011,7 +1023,7 @@ def run_realistic_backtest(
     end_pos: Optional[int] = None,
 ) -> Tuple[Dict[str, float], pd.Series]:
     ind = compute_indicators(df_ind, ema_fast=ema_fast, ema_slow=ema_slow, atr_period=mode_cfg.atr_period)
-    cost_price = (spec.spread_points + spec.slippage_points) * spec.pip_size
+    cost_price = (spec.spread_points * 0.5 + spec.slippage_points) * spec.pip_size
     z_cap = min(float(z_thresh), MAX_ENTRY_Z_EXTENSION)
     cooldown_bars = max(1, mode_cfg.cooldown_minutes // INTERVAL_MINUTES.get(mode_cfg.ltf_interval, 15))
 
@@ -1147,7 +1159,8 @@ def run_realistic_backtest(
     if gross_loss > 0:
         profit_factor = gross_profit / gross_loss
     elif gross_profit > 0:
-        profit_factor = 2.5 if total_trades >= 5 else 1.0
+        pseudo_loss = max(1e-8, ACCOUNT_BALANCE * mode_cfg.risk_pct)
+        profit_factor = min(2.5, gross_profit / pseudo_loss)
     else:
         profit_factor = 0.0
 
@@ -1261,8 +1274,11 @@ def evaluate_instrument_mode(spec: InstrumentSpec, mode_cfg: ModeConfig) -> Tupl
             df_ind=ltf_df, spec=spec, mode_cfg=mode_cfg, htf_bias_series=aligned_bias,
             ema_fast=21, ema_slow=55, z_thresh=MAX_ENTRY_Z_EXTENSION,
         )
+        prev_base = base_ltf_ind.iloc[-2]
+        diag_bull, diag_bear = score_bar_confluence(last_base, prev_base, htf_bias, MAX_ENTRY_Z_EXTENSION, mode_cfg.min_adx)
         return SignalCandidate(
             symbol=spec.symbol, mode=mode_cfg.mode, direction="NO_SIGNAL",
+            score=max(diag_bull, diag_bear),
             regime=regime_label, efficiency_ratio=round(float(last_base["er"]), 3),
             adx=round(float(last_base["adx"]), 1), z_score=round(float(last_base["z_score"]), 2),
             atr=float(last_base["atr"]), candle_ts=candle_ts, reason=regime_reason,
@@ -1278,17 +1294,17 @@ def evaluate_instrument_mode(spec: InstrumentSpec, mode_cfg: ModeConfig) -> Tupl
     adx_val = float(last["adx"])
     z_val = float(last["z_score"])
     z_cap = min(float(best_params["z_thresh"]), MAX_ENTRY_Z_EXTENSION)
+    bull_score, bear_score = score_bar_confluence(last, prev, htf_bias, z_cap, mode_cfg.min_adx)
 
     if abs(z_val) > MAX_ENTRY_Z_EXTENSION:
         return SignalCandidate(
             symbol=spec.symbol, mode=mode_cfg.mode, direction="NO_SIGNAL",
+            score=max(bull_score, bear_score),
             regime=regime_label, efficiency_ratio=round(float(last["er"]), 3),
             adx=round(adx_val, 1), z_score=round(z_val, 2), atr=float(last["atr"]),
             candle_ts=candle_ts, reason=f"Overextended entry (|Z|={abs(z_val):.2f} > {MAX_ENTRY_Z_EXTENSION:.2f})",
             best_params=best_params, backtest_stats=bt_stats,
         ), eq_series
-
-    bull_score, bear_score = score_bar_confluence(last, prev, htf_bias, z_cap, mode_cfg.min_adx)
 
     if bull_score >= mode_cfg.min_score and bear_score >= 30:
         return SignalCandidate(
