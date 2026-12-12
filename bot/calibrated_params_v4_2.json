@@ -1,0 +1,71 @@
+{
+  "XAUUSD:SWING": {
+    "enabled": false,
+    "reason": "failed_wf(folds=2/4,oos_pf=0.84,pf=0.44,mc=36%,stress2x=0.44)",
+    "sl_mult": 2.0,
+    "tp_mult": 6.0,
+    "trail_mult": 1.45,
+    "threshold": 64,
+    "oos_trades": 14,
+    "oos_pf": 0.84,
+    "full_pf": 0.44,
+    "sqn": -1.89,
+    "stress_pf_2x": 0.44,
+    "mc_prob": 0.358,
+    "folds_passed": 2,
+    "updated_at": "2026-12-12T23:42:24Z"
+  },
+  "NAS100:SWING": {
+    "enabled": false,
+    "reason": "failed_wf(folds=2/4,oos_pf=1.32,pf=1.04,mc=76%,stress2x=0.92)",
+    "sl_mult": 2.0,
+    "tp_mult": 3.0,
+    "trail_mult": 1.45,
+    "threshold": 64,
+    "oos_trades": 29,
+    "oos_pf": 1.32,
+    "full_pf": 1.04,
+    "sqn": 0.15,
+    "stress_pf_2x": 0.92,
+    "mc_prob": 0.758,
+    "folds_passed": 2,
+    "updated_at": "2026-12-12T23:42:28Z"
+  },
+  "BTCUSD:SWING": {
+    "enabled": true,
+    "reason": "passed_4f_purged_wf_oos_and_mc_stress2x",
+    "sl_mult": 2.3,
+    "tp_mult": 4.8,
+    "trail_mult": 1.45,
+    "threshold": 64,
+    "oos_trades": 17,
+    "oos_pf": 1.11,
+    "full_pf": 1.23,
+    "sqn": 0.54,
+    "stress_pf_2x": 1.11,
+    "mc_prob": 0.598,
+    "folds_passed": 2,
+    "updated_at": "2026-12-12T23:42:38Z"
+  },
+  "ETHUSD:SWING": {
+    "enabled": false,
+    "reason": "failed_wf(folds=2/4,oos_pf=1.14,pf=1.00,mc=54%,stress2x=0.92)",
+    "sl_mult": 2.3,
+    "tp_mult": 6.0,
+    "trail_mult": 1.45,
+    "threshold": 64,
+    "oos_trades": 15,
+    "oos_pf": 1.14,
+    "full_pf": 1.0,
+    "sqn": 0.02,
+    "stress_pf_2x": 0.92,
+    "mc_prob": 0.544,
+    "folds_passed": 2,
+    "updated_at": "2026-12-12T23:42:48Z"
+  },
+  "_meta": {
+    "bot_version": "v5.1.0",
+    "config_sig": "v5.1.0|manual|12|4500|12",
+    "updated_at": "2026-12-12T23:42:48Z"
+  }
+}

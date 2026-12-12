@@ -1,0 +1,12 @@
+{
+ "schema": "bot-signals-v2",
+ "bot_version": "v5.1.0",
+ "generated_at": "2026-12-12T23:42:54Z",
+ "exit_style": "manual",
+ "max_age_min": {
+  "SCALPING": 12.0,
+  "SWING": 90.0
+ },
+ "max_entry_drift_frac": 0.3,
+ "signals": []
+}
