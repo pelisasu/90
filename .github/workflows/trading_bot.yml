@@ -1,0 +1,235 @@
+name: Auto Trading Signal Bot (v5.1.0)
+
+on:
+  push:
+    paths-ignore:
+      - "trading_signals_v4_2.db"
+      - "calibrated_params_v4_2.json"
+      - "committee_params_v1.json"
+      - "latest_signals.json"
+      - "backtest_performance_v4_2.png"
+      - "bot/trading_signals_v4_2.db"
+      - "bot/calibrated_params_v4_2.json"
+      - "bot/committee_params_v1.json"
+      - "bot/latest_signals.json"
+      - "bot/backtest_performance_v4_2.png"
+      - "*.md"
+      - "bot/*.md"
+  pull_request:
+    paths-ignore:
+      - "trading_signals_v4_2.db"
+      - "calibrated_params_v4_2.json"
+      - "committee_params_v1.json"
+      - "latest_signals.json"
+      - "backtest_performance_v4_2.png"
+      - "bot/trading_signals_v4_2.db"
+      - "bot/calibrated_params_v4_2.json"
+      - "bot/committee_params_v1.json"
+      - "bot/latest_signals.json"
+      - "bot/backtest_performance_v4_2.png"
+      - "*.md"
+      - "bot/*.md"
+  schedule:
+    # Run right after 15m/1h candle close (:02, :17, :32, :47 UTC)
+    # If BOT_ENABLE_SCALPING=0, you may simplify this to "2 * * * *" (hourly SWING)
+    - cron: "2,17,32,47 * * * *"
+    # Daily forensic audit & shadow strategy evaluation (23:05 UTC = 06:05 WIB)
+    - cron: "5 23 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Execution mode"
+        required: true
+        default: "live"
+        type: choice
+        options:
+          - live
+          - check
+          - audit
+          - backtest
+          - committee
+          - both
+          - self-test
+
+permissions:
+  contents: write
+
+# Never cancel an in-flight run so SQLite / JSON state commits are not interrupted
+concurrency:
+  group: trading-bot-v5-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  trading-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Resolve bot working directory
+        id: paths
+        run: |
+          if [ -f "bot/trading_bot.py" ]; then
+            echo "workdir=bot" >> "$GITHUB_OUTPUT"
+          elif [ -f "trading_bot.py" ]; then
+            echo "workdir=." >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::trading_bot.py not found in repository root or bot/"
+            exit 1
+          fi
+
+      - name: Run syntax check, offline self-test & unit tests
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          python3 -m py_compile trading_bot.py
+          python3 trading_bot.py --mode self-test
+          if [ -f "test_trading_bot.py" ]; then
+            python3 -m unittest test_trading_bot.py -v
+          fi
+
+      - name: Determine CLI mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "cli_mode=${{ github.event.inputs.mode || 'live' }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "5 23 * * *" ]; then
+            echo "cli_mode=audit" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "cli_mode=self-test" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "cli_mode=both" >> "$GITHUB_OUTPUT"
+          else
+            echo "cli_mode=live" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Python dependencies
+        if: steps.mode.outputs.cli_mode != 'self-test'
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install \
+            "requests>=2.31.0" \
+            "numpy>=1.26.0" \
+            "pandas>=2.2.0" \
+            "yfinance>=0.2.40" \
+            "matplotlib>=3.8.0"
+
+      - name: Execute Trading Signal Bot (${{ steps.mode.outputs.cli_mode }})
+        if: steps.mode.outputs.cli_mode != 'self-test'
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          BOT_BALANCE: ${{ vars.BOT_BALANCE || '10000.0' }}
+          BOT_RISK_SCALP: ${{ vars.BOT_RISK_SCALP || '0.50' }}
+          BOT_RISK_SWING: ${{ vars.BOT_RISK_SWING || '0.75' }}
+          BOT_MAX_BUCKET_RISK: ${{ vars.BOT_MAX_BUCKET_RISK || '1.00' }}
+          BOT_MAX_HEAT_PCT: ${{ vars.BOT_MAX_HEAT_PCT || '2.50' }}
+          BOT_MAX_RISK_OVERSHOOT: ${{ vars.BOT_MAX_RISK_OVERSHOOT || '1.50' }}
+          BOT_EXIT_STYLE: ${{ vars.BOT_EXIT_STYLE || 'manual' }}
+          BOT_ENABLE_SCALPING: ${{ vars.BOT_ENABLE_SCALPING || '0' }}
+          BOT_TRACK_EQUITY: ${{ vars.BOT_TRACK_EQUITY || '1' }}
+          BOT_USE_COMMITTEE: ${{ vars.BOT_USE_COMMITTEE || '1' }}
+          BOT_CONFIDENCE_SIZING: ${{ vars.BOT_CONFIDENCE_SIZING || '1' }}
+          BOT_CALIBRATE_INTERVAL_H: ${{ vars.BOT_CALIBRATE_INTERVAL_H || '24.0' }}
+          BOT_WF_FOUR_FOLD_MIN_BARS: ${{ vars.BOT_WF_FOUR_FOLD_MIN_BARS || '4500' }}
+          BOT_WF_PURGE_BARS: ${{ vars.BOT_WF_PURGE_BARS || '12' }}
+          BOT_MIN_OOS_TRADES: ${{ vars.BOT_MIN_OOS_TRADES || '12' }}
+          BOT_NEWS_FEED_TZ: ${{ vars.BOT_NEWS_FEED_TZ || 'UTC' }}
+          BOT_NEWS_BLOCK_MIN: ${{ vars.BOT_NEWS_BLOCK_MIN || '45' }}
+          BOT_NEWS_STALE_MAX_AGE_H: ${{ vars.BOT_NEWS_STALE_MAX_AGE_H || '24.0' }}
+          BOT_NEWS_STALE_BLOCK: ${{ vars.BOT_NEWS_STALE_BLOCK || '1' }}
+          BOT_WEEKLY_DD_LOCK_PCT: ${{ vars.BOT_WEEKLY_DD_LOCK_PCT || '3.0' }}
+          BOT_HIBERNATE_SL_STREAK: ${{ vars.BOT_HIBERNATE_SL_STREAK || '3' }}
+          BOT_HIBERNATE_HOURS: ${{ vars.BOT_HIBERNATE_HOURS || '24' }}
+          BOT_MAX_ENTRY_DRIFT_FRAC: ${{ vars.BOT_MAX_ENTRY_DRIFT_FRAC || '0.30' }}
+          XAU_PIP_VALUE: ${{ vars.XAU_PIP_VALUE || '100.0' }}
+          NAS100_PIP_VALUE: ${{ vars.NAS100_PIP_VALUE || '1.0' }}
+          BTC_PIP_VALUE: ${{ vars.BTC_PIP_VALUE || '1.0' }}
+          ETH_PIP_VALUE: ${{ vars.ETH_PIP_VALUE || '1.0' }}
+        run: |
+          python3 trading_bot.py --mode "${{ steps.mode.outputs.cli_mode }}"
+
+      - name: Persist bot state, database & calibrated params
+        if: github.event_name != 'pull_request' && steps.mode.outputs.cli_mode != 'check' && steps.mode.outputs.cli_mode != 'self-test'
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          STATE_FILES=(
+            "trading_signals_v4_2.db"
+            "calibrated_params_v4_2.json"
+            "committee_params_v1.json"
+            "latest_signals.json"
+            "backtest_performance_v4_2.png"
+          )
+
+          STAGE_DIR="/tmp/bot_state_backup"
+          rm -rf "$STAGE_DIR" && mkdir -p "$STAGE_DIR"
+
+          for f in "${STATE_FILES[@]}"; do
+            if [ -f "$f" ]; then
+              cp -f "$f" "$STAGE_DIR/$f"
+              git add -f "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+
+          COMMIT_MSG="chore(bot): update state [${{ steps.mode.outputs.cli_mode }}] $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          git commit -m "$COMMIT_MSG"
+
+          TARGET_BRANCH="${GITHUB_REF_NAME:-main}"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${TARGET_BRANCH}"; then
+              exit 0
+            fi
+            echo "Push conflict on attempt $attempt — syncing origin/${TARGET_BRANCH} and replaying bot state..."
+            git fetch origin "$TARGET_BRANCH" || exit 1
+            git reset --hard "origin/${TARGET_BRANCH}" || exit 1
+            for f in "${STATE_FILES[@]}"; do
+              if [ -f "$STAGE_DIR/$f" ]; then
+                cp -f "$STAGE_DIR/$f" "$f"
+                git add -f "$f"
+              fi
+            done
+            if git diff --cached --quiet; then
+              echo "State matches origin after sync."
+              exit 0
+            fi
+            git commit -m "$COMMIT_MSG"
+            sleep 2
+          done
+          echo "::error::git push failed — check Settings -> Actions -> General -> Workflow permissions (Read and write permissions)"
+          exit 1
+
+      - name: Upload backtest chart & snapshots
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bot-state-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            backtest_performance_v4_2.png
+            latest_signals.json
+            calibrated_params_v4_2.json
+            committee_params_v1.json
+            bot/backtest_performance_v4_2.png
+            bot/latest_signals.json
+            bot/calibrated_params_v4_2.json
+            bot/committee_params_v1.json
