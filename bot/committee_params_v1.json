@@ -16,7 +16,7 @@
     "stress_pf_2x": 0.81,
     "mc_prob": 0.072,
     "folds_passed": 0,
-    "updated_at": "2026-12-12T23:42:49Z"
+    "updated_at": "2026-12-12T23:44:11Z"
   },
   "XAUUSD:SWING:level": {
     "champion": "lvl20",
@@ -35,7 +35,7 @@
     "stress_pf_2x": 1.48,
     "mc_prob": 0.796,
     "folds_passed": 3,
-    "updated_at": "2026-12-12T23:42:49Z"
+    "updated_at": "2026-12-12T23:44:11Z"
   },
   "NAS100:SWING:pantulan": {
     "champion": "rev2",
@@ -54,7 +54,7 @@
     "stress_pf_2x": 0.9,
     "mc_prob": 0.044,
     "folds_passed": 1,
-    "updated_at": "2026-12-12T23:42:50Z"
+    "updated_at": "2026-12-12T23:44:13Z"
   },
   "NAS100:SWING:level": {
     "champion": "lvl20",
@@ -73,7 +73,7 @@
     "stress_pf_2x": 0.82,
     "mc_prob": 0.012,
     "folds_passed": 1,
-    "updated_at": "2026-12-12T23:42:51Z"
+    "updated_at": "2026-12-12T23:44:13Z"
   },
   "BTCUSD:SWING:pantulan": {
     "champion": "rev1",
@@ -92,7 +92,7 @@
     "stress_pf_2x": 0.92,
     "mc_prob": 0.13,
     "folds_passed": 1,
-    "updated_at": "2026-12-12T23:42:51Z"
+    "updated_at": "2026-12-12T23:44:15Z"
   },
   "BTCUSD:SWING:level": {
     "champion": "lvl34",
@@ -111,7 +111,7 @@
     "stress_pf_2x": 0.91,
     "mc_prob": 0.272,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:51Z"
+    "updated_at": "2026-12-12T23:44:15Z"
   },
   "ETHUSD:SWING:pantulan": {
     "champion": "rev2",
@@ -130,7 +130,7 @@
     "stress_pf_2x": 0.97,
     "mc_prob": 0.84,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:52Z"
+    "updated_at": "2026-12-12T23:44:17Z"
   },
   "ETHUSD:SWING:level": {
     "champion": "lvl34",
@@ -149,6 +149,6 @@
     "stress_pf_2x": 0.99,
     "mc_prob": 0.486,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:52Z"
+    "updated_at": "2026-12-12T23:44:17Z"
   }
 }

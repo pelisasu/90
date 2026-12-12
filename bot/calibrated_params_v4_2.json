@@ -13,7 +13,7 @@
     "stress_pf_2x": 0.44,
     "mc_prob": 0.358,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:24Z"
+    "updated_at": "2026-12-12T23:43:36Z"
   },
   "NAS100:SWING": {
     "enabled": false,
@@ -29,7 +29,7 @@
     "stress_pf_2x": 0.92,
     "mc_prob": 0.758,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:28Z"
+    "updated_at": "2026-12-12T23:43:43Z"
   },
   "BTCUSD:SWING": {
     "enabled": true,
@@ -45,7 +45,7 @@
     "stress_pf_2x": 1.11,
     "mc_prob": 0.598,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:38Z"
+    "updated_at": "2026-12-12T23:43:57Z"
   },
   "ETHUSD:SWING": {
     "enabled": false,
@@ -61,11 +61,11 @@
     "stress_pf_2x": 0.92,
     "mc_prob": 0.544,
     "folds_passed": 2,
-    "updated_at": "2026-12-12T23:42:48Z"
+    "updated_at": "2026-12-12T23:44:09Z"
   },
   "_meta": {
     "bot_version": "v5.1.0",
     "config_sig": "v5.1.0|manual|12|4500|12",
-    "updated_at": "2026-12-12T23:42:48Z"
+    "updated_at": "2026-12-12T23:44:09Z"
   }
 }
