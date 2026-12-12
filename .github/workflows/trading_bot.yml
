@@ -13,7 +13,8 @@ on:
       - "bot/committee_params_v1.json"
       - "bot/latest_signals.json"
       - "bot/backtest_performance_v4_2.png"
-      - "**.md"
+      - "*.md"
+      - "bot/*.md"
   pull_request:
     paths-ignore:
       - "trading_signals_v4_2.db"
@@ -26,7 +27,8 @@ on:
       - "bot/committee_params_v1.json"
       - "bot/latest_signals.json"
       - "bot/backtest_performance_v4_2.png"
-      - "**.md"
+      - "*.md"
+      - "bot/*.md"
   schedule:
     # Run right after 15m/1h candle close (:02, :17, :32, :47 UTC)
     # If BOT_ENABLE_SCALPING=0, you may simplify this to "2 * * * *" (hourly SWING)
