@@ -2,19 +2,31 @@ name: Auto Trading Signal Bot (v5.1.0)
 
 on:
   push:
-    paths:
-      - "trading_bot.py"
-      - "test_trading_bot.py"
-      - "requirements.txt"
-      - "bot/**"
-      - ".github/workflows/trading_bot.yml"
+    paths-ignore:
+      - "trading_signals_v4_2.db"
+      - "calibrated_params_v4_2.json"
+      - "committee_params_v1.json"
+      - "latest_signals.json"
+      - "backtest_performance_v4_2.png"
+      - "bot/trading_signals_v4_2.db"
+      - "bot/calibrated_params_v4_2.json"
+      - "bot/committee_params_v1.json"
+      - "bot/latest_signals.json"
+      - "bot/backtest_performance_v4_2.png"
+      - "**.md"
   pull_request:
-    paths:
-      - "trading_bot.py"
-      - "test_trading_bot.py"
-      - "requirements.txt"
-      - "bot/**"
-      - ".github/workflows/trading_bot.yml"
+    paths-ignore:
+      - "trading_signals_v4_2.db"
+      - "calibrated_params_v4_2.json"
+      - "committee_params_v1.json"
+      - "latest_signals.json"
+      - "backtest_performance_v4_2.png"
+      - "bot/trading_signals_v4_2.db"
+      - "bot/calibrated_params_v4_2.json"
+      - "bot/committee_params_v1.json"
+      - "bot/latest_signals.json"
+      - "bot/backtest_performance_v4_2.png"
+      - "**.md"
   schedule:
     # Run right after 15m/1h candle close (:02, :17, :32, :47 UTC)
     # If BOT_ENABLE_SCALPING=0, you may simplify this to "2 * * * *" (hourly SWING)
@@ -86,7 +98,7 @@ jobs:
         id: mode
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "cli_mode=${{ github.event.inputs.mode }}" >> "$GITHUB_OUTPUT"
+            echo "cli_mode=${{ github.event.inputs.mode || 'live' }}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "5 23 * * *" ]; then
             echo "cli_mode=audit" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -200,6 +212,7 @@ jobs:
             git commit -m "$COMMIT_MSG"
             sleep 2
           done
+          echo "::error::git push failed — check Settings -> Actions -> General -> Workflow permissions (Read and write permissions)"
           exit 1
 
       - name: Upload backtest chart & snapshots
