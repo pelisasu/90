@@ -113,14 +113,14 @@ jobs:
 
       - name: Install Python dependencies
         if: steps.mode.outputs.cli_mode != 'self-test'
-        working-directory: ${{ steps.paths.outputs.workdir }}
         run: |
           python3 -m pip install --upgrade pip
-          if [ -f "requirements.txt" ]; then
-            pip install -r requirements.txt
-          else
-            pip install "requests>=2.31.0" "numpy>=1.26.0" "pandas>=2.2.0" "yfinance>=0.2.40" "matplotlib>=3.8.0"
-          fi
+          python3 -m pip install \
+            "requests>=2.31.0" \
+            "numpy>=1.26.0" \
+            "pandas>=2.2.0" \
+            "yfinance>=0.2.40" \
+            "matplotlib>=3.8.0"
 
       - name: Execute Trading Signal Bot (${{ steps.mode.outputs.cli_mode }})
         if: steps.mode.outputs.cli_mode != 'self-test'
