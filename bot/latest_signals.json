@@ -1,12 +1,39 @@
 {
  "schema": "bot-signals-v2",
  "bot_version": "v5.1.0",
- "generated_at": "2026-12-12T23:42:54Z",
+ "generated_at": "2026-12-16T06:43:56Z",
  "exit_style": "manual",
  "max_age_min": {
   "SCALPING": 12.0,
   "SWING": 90.0
  },
  "max_entry_drift_frac": 0.3,
- "signals": []
+ "signals": [
+  {
+   "signal_id": "946ab3514ff21765",
+   "ts": "2026-12-16T06:43:56Z",
+   "bar_ts": "2026-12-16T05:00:00Z",
+   "bar_close_ts": "2026-12-16T06:00:00Z",
+   "expires_at": "2026-12-16T07:30:00Z",
+   "session": "CRYPTO 24/7",
+   "instrument": "BTCUSD",
+   "mode": "SWING",
+   "direction": "SELL",
+   "entry": 44693.24,
+   "sl": 45879.9749,
+   "tp1": 43506.5051,
+   "tp2": 42216.5758,
+   "tp3": 41597.4097,
+   "entry_zone_low": 44337.22,
+   "entry_zone_high": 45049.26,
+   "rr_tp2": 2.09,
+   "lot": 0.07,
+   "risk_usd": 83.07,
+   "score": 95,
+   "setup": "PULLBACK",
+   "regime": "TREND",
+   "source": "coinbase_btc:BTC-USD",
+   "trade_status": "OPEN"
+  }
+ ]
 }
