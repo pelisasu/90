@@ -1,35 +1,35 @@
 {
   "XAUUSD:SWING": {
     "enabled": false,
-    "reason": "failed_wf(folds=2/4,oos_pf=1.19,pf=0.46,mc=63%,stress2x=0.46)",
+    "reason": "failed_wf(folds=2/4,oos_pf=0.78,pf=0.46,mc=36%,stress2x=0.46)",
     "sl_mult": 2.0,
     "tp_mult": 6.0,
     "trail_mult": 1.45,
     "threshold": 64,
-    "oos_trades": 11,
-    "oos_pf": 1.19,
+    "oos_trades": 10,
+    "oos_pf": 0.78,
     "full_pf": 0.46,
     "sqn": -1.76,
     "stress_pf_2x": 0.46,
-    "mc_prob": 0.63,
+    "mc_prob": 0.36,
     "folds_passed": 2,
-    "updated_at": "2026-12-17T03:08:31Z"
+    "updated_at": "2026-12-19T01:57:43Z"
   },
   "NAS100:SWING": {
-    "enabled": true,
-    "reason": "passed_4f_purged_wf_oos_and_mc_stress2x",
+    "enabled": false,
+    "reason": "failed_wf(folds=2/4,oos_pf=1.32,pf=1.07,mc=76%,stress2x=0.95)",
     "sl_mult": 2.0,
     "tp_mult": 3.0,
     "trail_mult": 1.45,
     "threshold": 64,
-    "oos_trades": 28,
-    "oos_pf": 1.41,
-    "full_pf": 1.12,
-    "sqn": 0.39,
-    "stress_pf_2x": 1.02,
-    "mc_prob": 0.794,
+    "oos_trades": 29,
+    "oos_pf": 1.32,
+    "full_pf": 1.07,
+    "sqn": 0.27,
+    "stress_pf_2x": 0.95,
+    "mc_prob": 0.758,
     "folds_passed": 2,
-    "updated_at": "2026-12-17T03:08:35Z"
+    "updated_at": "2026-12-19T01:57:50Z"
   },
   "BTCUSD:SWING": {
     "enabled": true,
@@ -38,34 +38,34 @@
     "tp_mult": 4.8,
     "trail_mult": 1.45,
     "threshold": 64,
-    "oos_trades": 18,
-    "oos_pf": 1.26,
+    "oos_trades": 17,
+    "oos_pf": 1.11,
     "full_pf": 1.31,
     "sqn": 0.71,
     "stress_pf_2x": 1.19,
-    "mc_prob": 0.682,
-    "folds_passed": 2,
-    "updated_at": "2026-12-17T03:08:43Z"
+    "mc_prob": 0.59,
+    "folds_passed": 3,
+    "updated_at": "2026-12-19T01:58:04Z"
   },
   "ETHUSD:SWING": {
     "enabled": false,
-    "reason": "failed_wf(folds=2/4,oos_pf=0.87,pf=0.95,mc=35%,stress2x=0.87)",
+    "reason": "failed_wf(folds=3/4,oos_pf=1.32,pf=0.95,mc=67%,stress2x=0.87)",
     "sl_mult": 2.3,
     "tp_mult": 6.0,
     "trail_mult": 1.45,
     "threshold": 64,
     "oos_trades": 16,
-    "oos_pf": 0.87,
+    "oos_pf": 1.32,
     "full_pf": 0.95,
     "sqn": -0.11,
     "stress_pf_2x": 0.87,
-    "mc_prob": 0.354,
-    "folds_passed": 2,
-    "updated_at": "2026-12-17T03:08:51Z"
+    "mc_prob": 0.666,
+    "folds_passed": 3,
+    "updated_at": "2026-12-19T01:58:16Z"
   },
   "_meta": {
     "bot_version": "v5.1.0",
     "config_sig": "v5.1.0|manual|12|4500|12",
-    "updated_at": "2026-12-17T03:08:51Z"
+    "updated_at": "2026-12-19T01:58:16Z"
   }
 }
