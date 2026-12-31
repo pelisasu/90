@@ -1,19 +1,19 @@
 {
   "XAUUSD:SWING": {
     "enabled": false,
-    "reason": "failed_wf(folds=2/4,oos_pf=0.67,pf=0.51,mc=27%,stress2x=0.49)",
+    "reason": "failed_wf(folds=2/4,oos_pf=0.77,pf=0.50,mc=33%,stress2x=0.47)",
     "sl_mult": 1.8,
     "tp_mult": 6.0,
     "trail_mult": 1.45,
     "threshold": 64,
-    "oos_trades": 10,
-    "oos_pf": 0.67,
-    "full_pf": 0.51,
-    "sqn": -1.47,
-    "stress_pf_2x": 0.49,
-    "mc_prob": 0.274,
+    "oos_trades": 11,
+    "oos_pf": 0.77,
+    "full_pf": 0.5,
+    "sqn": -1.59,
+    "stress_pf_2x": 0.47,
+    "mc_prob": 0.328,
     "folds_passed": 2,
-    "updated_at": "2026-12-29T04:36:19Z"
+    "updated_at": "2026-12-31T03:31:15Z"
   },
   "NAS100:SWING": {
     "enabled": true,
@@ -22,30 +22,30 @@
     "tp_mult": 3.0,
     "trail_mult": 1.45,
     "threshold": 64,
-    "oos_trades": 29,
-    "oos_pf": 1.07,
-    "full_pf": 1.21,
-    "sqn": 0.67,
-    "stress_pf_2x": 1.11,
-    "mc_prob": 0.572,
+    "oos_trades": 31,
+    "oos_pf": 1.09,
+    "full_pf": 1.17,
+    "sqn": 0.55,
+    "stress_pf_2x": 1.03,
+    "mc_prob": 0.568,
     "folds_passed": 2,
-    "updated_at": "2026-12-29T04:36:24Z"
+    "updated_at": "2026-12-31T03:31:22Z"
   },
   "BTCUSD:SWING": {
     "enabled": false,
-    "reason": "failed_wf(folds=2/4,oos_pf=0.88,pf=1.35,mc=42%,stress2x=1.21)",
+    "reason": "failed_wf(folds=2/4,oos_pf=0.92,pf=1.35,mc=46%,stress2x=1.21)",
     "sl_mult": 2.3,
     "tp_mult": 3.8,
     "trail_mult": 1.45,
     "threshold": 64,
     "oos_trades": 16,
-    "oos_pf": 0.88,
+    "oos_pf": 0.92,
     "full_pf": 1.35,
     "sqn": 0.8,
     "stress_pf_2x": 1.21,
-    "mc_prob": 0.422,
+    "mc_prob": 0.46,
     "folds_passed": 2,
-    "updated_at": "2026-12-29T04:36:32Z"
+    "updated_at": "2026-12-31T03:31:35Z"
   },
   "ETHUSD:SWING": {
     "enabled": false,
@@ -61,11 +61,11 @@
     "stress_pf_2x": 0.92,
     "mc_prob": 0.438,
     "folds_passed": 1,
-    "updated_at": "2026-12-29T04:36:41Z"
+    "updated_at": "2026-12-31T03:31:48Z"
   },
   "_meta": {
     "bot_version": "v5.1.0",
     "config_sig": "v5.1.0|manual|12|4500|12",
-    "updated_at": "2026-12-29T04:36:41Z"
+    "updated_at": "2026-12-31T03:31:48Z"
   }
 }
